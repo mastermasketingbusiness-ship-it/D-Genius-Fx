@@ -1,0 +1,55 @@
+//@version=5
+// © Gemini
+
+// This indicator plots three Exponential Moving Averages (EMAs) and highlights when the two faster EMAs
+// have both crossed over or under the slowest EMA.
+// A bullish signal occurs when both the 10 EMA and 23 EMA are above the 200 EMA.
+// A bearish signal occurs when both the 10 EMA and 23 EMA are below the 200 EMA.
+
+indicator("EMA 10/23/200 Crossover Signal", shorttitle="Multi EMA Cross", overlay=true)
+
+// ----- INPUTS -----
+// Allows users to easily change the EMA lengths from the indicator settings.
+len_fast = input.int(10, title="Fast EMA Length", minval=1)
+len_medium = input.int(23, title="Medium EMA Length", minval=1)
+len_slow = input.int(200, title="Slow EMA Length", minval=1)
+
+// ----- CALCULATIONS -----
+// Calculate the fast, medium, and slow EMAs based on the closing price of each bar.
+ema_fast = ta.ema(close, len_fast)
+ema_medium = ta.ema(close, len_medium)
+ema_slow = ta.ema(close, len_slow)
+
+// ----- PLOTTING -----
+// Plot the EMAs on the chart.
+// Each EMA has a distinct color for clear visual identification.
+plot(ema_fast, title="Fast EMA", color=color.new(color.green, 0), linewidth=2)
+plot(ema_medium, title="Medium EMA", color=color.new(color.blue, 0), linewidth=2)
+plot(ema_slow, title="Slow EMA", color=color.new(color.orange, 0), linewidth=2)
+
+// ----- CROSSOVER LOGIC -----
+// Define the conditions for bullish and bearish states.
+bool is_bullish_state = ema_fast > ema_slow and ema_medium > ema_slow
+bool is_bearish_state = ema_fast < ema_slow and ema_medium < ema_slow
+
+// Detect when the state changes from not-bullish to bullish. This is our signal.
+// It triggers only on the first bar where both fast EMAs are above the slow one.
+bool bullish_cross_signal = is_bullish_state and not is_bullish_state[1]
+
+// Detect when the state changes from not-bearish to bearish.
+// It triggers only on the first bar where both fast EMAs are below the slow one.
+bool bearish_cross_signal = is_bearish_state and not is_bearish_state[1]
+
+
+// ----- VISUAL SIGNALS -----
+// Plot a green upward-pointing arrow below the bar where a bullish signal occurs.
+plotshape(series=bullish_cross_signal, title="Bullish Crossover", style=shape.arrowup, location=location.belowbar, color=color.new(color.green, 0), size=size.normal, text="↑ BUY")
+
+// Plot a red downward-pointing arrow above the bar where a bearish signal occurs.
+plotshape(series=bearish_cross_signal, title="Bearish Crossover", style=shape.arrowdown, location=location.abovebar, color=color.new(color.red, 0), size=size.normal, text="↓ SELL")
+
+// ----- ALERTS -----
+// Create alert conditions that can be used to set up notifications in TradingView.
+alertcondition(bullish_cross_signal, title="Multi EMA Bullish Cross", message="Fast EMAs ({{plot_0}}, {{plot_1}}) have crossed above Slow EMA ({{plot_2}})")
+alertcondition(bearish_cross_signal, title="Multi EMA Bearish Cross", message="Fast EMAs ({{plot_0}}, {{plot_1}}) have crossed below Slow EMA ({{plot_2}})")
+
